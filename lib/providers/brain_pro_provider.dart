@@ -1,88 +1,110 @@
 import 'package:flutter/material.dart';
 import '../models/task_model.dart';
 import '../models/focus_session_model.dart';
+import '../database/database_helper.dart';
 
 class BrainProProvider with ChangeNotifier {
+  final _db = DatabaseHelper.instance;
+
   final List<Task> _tasks = [];
   final List<FocusSession> _sessions = [];
 
-  // ================= STREAK =================
   int _streak = 0;
   DateTime? _lastActiveDay;
-
-  // ================= META =================
   int _dailyGoalMinutes = 60;
-
-  // ================= POMODORO =================
   int _pomodoroCount = 0;
+
+  // ================= INIT =================
+
+  Future<void> init() async {
+    await _db.init();
+
+    _tasks.addAll(await _db.getAllTasks());
+    _sessions.addAll(await _db.getAllSessions());
+
+    final streak = await _db.getSetting('streak');
+    if (streak != null) _streak = int.parse(streak);
+
+    final lastDay = await _db.getSetting('lastActiveDay');
+    if (lastDay != null) _lastActiveDay = DateTime.parse(lastDay);
+
+    final goal = await _db.getSetting('dailyGoalMinutes');
+    if (goal != null) _dailyGoalMinutes = int.parse(goal);
+
+    final pomodoro = await _db.getSetting('pomodoroCount');
+    if (pomodoro != null) _pomodoroCount = int.parse(pomodoro);
+
+    notifyListeners();
+  }
 
   // ================= GETTERS =================
 
   List<Task> get tasks => _tasks;
-
   List<Task> get pendingTasks => _tasks.where((t) => !t.isDone).toList();
-
   List<Task> get completedTasks => _tasks.where((t) => t.isDone).toList();
 
   int get streak => _streak;
   int get dailyGoalMinutes => _dailyGoalMinutes;
   int get pomodoroCount => _pomodoroCount;
-
   bool get isLongBreak => _pomodoroCount % 4 == 0 && _pomodoroCount != 0;
 
   // ================= TASK =================
 
-  void addTask(
+  Future<void> addTask(
     String title,
     bool imp,
     bool urg,
     String category,
     DateTime? dueDate,
-  ) {
-    _tasks.add(
-      Task(
-        title: title,
-        importance: imp,
-        urgency: urg,
-        category: category,
-        dueDate: dueDate,
-      ),
+  ) async {
+    final task = Task(
+      title: title,
+      importance: imp,
+      urgency: urg,
+      category: category,
+      dueDate: dueDate,
     );
+
+    await _db.insertTask(task);
+    _tasks.add(task);
     notifyListeners();
   }
 
-  void updateTask(
+  Future<void> updateTask(
     String id,
     String title,
     bool imp,
     bool urg,
     String category,
     DateTime? dueDate,
-  ) {
+  ) async {
     final t = _tasks.firstWhere((e) => e.id == id);
     t.title = title;
     t.importance = imp;
     t.urgency = urg;
     t.category = category;
     t.dueDate = dueDate;
+
+    await _db.updateTask(t);
     notifyListeners();
   }
 
-  void deleteTask(String id) {
+  Future<void> deleteTask(String id) async {
+    await _db.deleteTask(id);
     _tasks.removeWhere((t) => t.id == id);
     notifyListeners();
   }
 
-  // 🔥 CORRIGIDO (ESSENCIAL)
-  void toggleDone(String id) {
+  Future<void> toggleDone(String id) async {
     final t = _tasks.firstWhere((e) => e.id == id);
 
     if (t.isDone) {
       t.markUndone();
     } else {
-      t.markDone(); // agora salva completedAt
+      t.markDone();
     }
 
+    await _db.updateTask(t);
     notifyListeners();
   }
 
@@ -103,8 +125,9 @@ class BrainProProvider with ChangeNotifier {
 
   // ================= META =================
 
-  void setDailyGoal(int minutes) {
+  Future<void> setDailyGoal(int minutes) async {
     _dailyGoalMinutes = minutes;
+    await _db.setSetting('dailyGoalMinutes', minutes.toString());
     notifyListeners();
   }
 
@@ -115,32 +138,32 @@ class BrainProProvider with ChangeNotifier {
 
   // ================= POMODORO =================
 
-  void completePomodoro() {
+  Future<void> completePomodoro() async {
     _pomodoroCount++;
+    await _db.setSetting('pomodoroCount', _pomodoroCount.toString());
     notifyListeners();
   }
 
   // ================= FOCO =================
 
-  void addSession(FocusSession session) {
+  Future<void> addSession(FocusSession session) async {
+    await _db.insertSession(session);
     _sessions.add(session);
 
-    // 🔥 atualiza tarefa com dados reais
     final task = _tasks.firstWhere(
       (t) => t.id == session.taskId,
       orElse: () => throw Exception("Task não encontrada"),
     );
 
     task.addFocusSession(session.durationMinutes);
+    await _db.updateTask(task);
 
-    _updateStreak(session.startTime);
-
+    await _updateStreak(session.startTime);
     notifyListeners();
   }
 
   int get todayFocusMinutes {
     final today = DateTime.now();
-
     return _sessions
         .where(
           (s) =>
@@ -151,9 +174,9 @@ class BrainProProvider with ChangeNotifier {
         .fold(0, (sum, s) => sum + s.durationMinutes);
   }
 
-  // ================= STREAK REAL =================
+  // ================= STREAK =================
 
-  void _updateStreak(DateTime date) {
+  Future<void> _updateStreak(DateTime date) async {
     final today = DateTime(date.year, date.month, date.day);
 
     if (_lastActiveDay == null) {
@@ -164,11 +187,10 @@ class BrainProProvider with ChangeNotifier {
         _lastActiveDay!.month,
         _lastActiveDay!.day,
       );
-
       final diff = today.difference(last).inDays;
 
       if (diff == 0) {
-        // mesmo dia → mantém
+        // mesmo dia
       } else if (diff == 1) {
         _streak++;
       } else {
@@ -177,16 +199,16 @@ class BrainProProvider with ChangeNotifier {
     }
 
     _lastActiveDay = today;
+    await _db.setSetting('streak', _streak.toString());
+    await _db.setSetting('lastActiveDay', today.toIso8601String());
   }
 
   // ================= TAREFAS HOJE =================
 
   List<Task> getTodayCompletedTasks() {
     final today = DateTime.now();
-
     return _tasks.where((t) {
       if (!t.isDone || t.completedAt == null) return false;
-
       final d = t.completedAt!;
       return d.year == today.year &&
           d.month == today.month &&
@@ -194,31 +216,24 @@ class BrainProProvider with ChangeNotifier {
     }).toList();
   }
 
-  // ================= INSIGHTS REAIS =================
+  // ================= INSIGHTS =================
 
-  // 🔥 mais usada (baseado em foco real)
   Task? getMostCompletedTask() {
     if (_tasks.isEmpty) return null;
-
     final sorted = List<Task>.from(_tasks)
       ..sort((a, b) => b.focusCount.compareTo(a.focusCount));
-
     return sorted.first.focusCount == 0 ? null : sorted.first;
   }
 
-  // ⚠️ mais procrastinada
   Task? getMostProcrastinatedTask() {
     final now = DateTime.now();
-
     final lateTasks =
         _tasks.where((t) {
           return !t.isDone && t.dueDate != null && t.dueDate!.isBefore(now);
         }).toList();
 
     if (lateTasks.isEmpty) return null;
-
     lateTasks.sort((a, b) => a.dueDate!.compareTo(b.dueDate!));
-
     return lateTasks.first;
   }
 
@@ -226,22 +241,18 @@ class BrainProProvider with ChangeNotifier {
 
   List<Task> get upcomingTasks {
     final now = DateTime.now();
-
     final future =
         _tasks
             .where((t) => t.dueDate != null && t.dueDate!.isAfter(now))
             .toList();
-
     future.sort((a, b) => a.dueDate!.compareTo(b.dueDate!));
     return future;
   }
 
   Map<String, int> getLast7DaysFocus() {
     final Map<String, int> data = {};
-
     for (int i = 6; i >= 0; i--) {
       final day = DateTime.now().subtract(Duration(days: i));
-
       final total = _sessions
           .where(
             (s) =>
@@ -250,10 +261,8 @@ class BrainProProvider with ChangeNotifier {
                 s.date.day == day.day,
           )
           .fold(0, (sum, s) => sum + s.durationMinutes);
-
       data["${day.day}/${day.month}"] = total;
     }
-
     return data;
   }
 }

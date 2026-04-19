@@ -16,8 +16,9 @@ dependencies:
   provider: ^6.1.1
   
   # Banco de Dados Local (SQLite)
-  sqflite: ^2.3.0
-  path: ^1.8.3
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  path_provider: ^2.1.2
   
   # Utilitários (Geração de IDs e Datas)
   uuid: ^4.3.3

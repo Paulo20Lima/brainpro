@@ -3,10 +3,15 @@ import 'package:provider/provider.dart';
 import 'providers/brain_pro_provider.dart';
 import 'screens/home_screen.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final provider = BrainProProvider();
+  await provider.init(); // inicializa Hive e carrega os dados
+
   runApp(
     MultiProvider(
-      providers: [ChangeNotifierProvider(create: (_) => BrainProProvider())],
+      providers: [ChangeNotifierProvider.value(value: provider)],
       child: const BrainProApp(),
     ),
   );
@@ -20,19 +25,17 @@ class BrainProApp extends StatelessWidget {
     return MaterialApp(
       title: 'BrainPro',
       debugShowCheckedModeBanner: false,
-
       themeMode: ThemeMode.dark,
 
-      theme: ThemeData.light(), // fallback
+      theme: ThemeData.light(),
 
       darkTheme: ThemeData(
         useMaterial3: true,
 
-        colorScheme: ColorScheme.dark(
+        colorScheme: const ColorScheme.dark(
           primary: Colors.deepPurpleAccent,
           secondary: Colors.purpleAccent,
-          background: const Color(0xFF0F0F0F),
-          surface: const Color(0xFF1C1C1E),
+          surface: Color(0xFF1C1C1E),
         ),
 
         scaffoldBackgroundColor: const Color(0xFF0F0F0F),
@@ -43,11 +46,11 @@ class BrainProApp extends StatelessWidget {
           centerTitle: true,
         ),
 
-        cardTheme: CardTheme(
+        cardTheme: CardThemeData(
           color: const Color(0xFF1C1C1E),
           elevation: 4,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(18)),
           ),
         ),
 
@@ -57,8 +60,8 @@ class BrainProApp extends StatelessWidget {
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.deepPurpleAccent,
             foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(14)),
             ),
           ),
         ),
