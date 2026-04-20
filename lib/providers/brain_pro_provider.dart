@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import '../models/task_model.dart';
 import '../models/focus_session_model.dart';
 import '../database/database_helper.dart';
+import '../services/notification_service.dart';
 
 class BrainProProvider with ChangeNotifier {
   final _db = DatabaseHelper.instance;
+  final _notif = NotificationService.instance;
 
   final List<Task> _tasks = [];
   final List<FocusSession> _sessions = [];
@@ -18,6 +20,11 @@ class BrainProProvider with ChangeNotifier {
 
   Future<void> init() async {
     await _db.init();
+
+    // Notificação inicializa separado — erro aqui não trava o app
+    try {
+      await _notif.init();
+    } catch (_) {}
 
     _tasks.addAll(await _db.getAllTasks());
     _sessions.addAll(await _db.getAllSessions());
@@ -34,6 +41,10 @@ class BrainProProvider with ChangeNotifier {
     final pomodoro = await _db.getSetting('pomodoroCount');
     if (pomodoro != null) _pomodoroCount = int.parse(pomodoro);
 
+    try {
+      await _notif.checkTodayTasks(_tasks);
+    } catch (_) {}
+
     notifyListeners();
   }
 
@@ -47,6 +58,10 @@ class BrainProProvider with ChangeNotifier {
   int get dailyGoalMinutes => _dailyGoalMinutes;
   int get pomodoroCount => _pomodoroCount;
   bool get isLongBreak => _pomodoroCount % 4 == 0 && _pomodoroCount != 0;
+
+  // ================= ID SEGURO PARA NOTIFICAÇÃO =================
+  // hashCode pode ser negativo no Dart — Android só aceita positivo
+  int _safeNotifId(String id) => id.hashCode.abs() % 2147483647;
 
   // ================= TASK =================
 
@@ -67,6 +82,13 @@ class BrainProProvider with ChangeNotifier {
 
     await _db.insertTask(task);
     _tasks.add(task);
+
+    try {
+      if (_notif.isDueToday(dueDate)) {
+        await _notif.notifyTaskDueToday(task);
+      }
+    } catch (_) {}
+
     notifyListeners();
   }
 
@@ -86,13 +108,26 @@ class BrainProProvider with ChangeNotifier {
     t.dueDate = dueDate;
 
     await _db.updateTask(t);
+
+    try {
+      if (_notif.isDueToday(dueDate)) {
+        await _notif.notifyTaskDueToday(t);
+      }
+    } catch (_) {}
+
     notifyListeners();
   }
 
   Future<void> deleteTask(String id) async {
+    // Banco e lista primeiro — notificação é secundária
     await _db.deleteTask(id);
     _tasks.removeWhere((t) => t.id == id);
     notifyListeners();
+
+    try {
+      await _notif.cancel(_safeNotifId(id));
+      await _notif.cancel(_safeNotifId(id) + 1);
+    } catch (_) {}
   }
 
   Future<void> toggleDone(String id) async {
@@ -104,8 +139,16 @@ class BrainProProvider with ChangeNotifier {
       t.markDone();
     }
 
+    // Banco primeiro — notificação é secundária
     await _db.updateTask(t);
     notifyListeners();
+
+    try {
+      if (t.isDone) {
+        await _notif.cancel(_safeNotifId(id));
+        await _notif.cancel(_safeNotifId(id) + 1);
+      }
+    } catch (_) {}
   }
 
   // ================= AUTO TASK =================

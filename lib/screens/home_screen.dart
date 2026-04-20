@@ -12,7 +12,6 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<BrainProProvider>(context);
-
     final completedCount = provider.tasks.where((t) => t.isDone).length;
 
     return Scaffold(
@@ -21,21 +20,19 @@ class HomeScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.bar_chart),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ReportScreen()),
-              );
-            },
+            onPressed:
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ReportScreen()),
+                ),
           ),
           IconButton(
             icon: const Icon(Icons.grid_view),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const EisenhowerScreen()),
-              );
-            },
+            onPressed:
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const EisenhowerScreen()),
+                ),
           ),
         ],
       ),
@@ -62,9 +59,7 @@ class HomeScreen extends StatelessWidget {
                     _buildStat("✅", "$completedCount"),
                   ],
                 ),
-
                 const SizedBox(height: 12),
-
                 GestureDetector(
                   onTap: () => _showGoalDialog(context, provider),
                   child: Text(
@@ -72,9 +67,7 @@ class HomeScreen extends StatelessWidget {
                     style: const TextStyle(color: Colors.white70),
                   ),
                 ),
-
                 const SizedBox(height: 8),
-
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: LinearProgressIndicator(
@@ -95,7 +88,6 @@ class HomeScreen extends StatelessWidget {
               ),
               onPressed: () {
                 final task = provider.getAutoTask();
-
                 if (task != null) {
                   _showTimePicker(context, task);
                 } else {
@@ -132,7 +124,10 @@ class HomeScreen extends StatelessWidget {
                           child: ListTile(
                             leading: Checkbox(
                               value: t.isDone,
-                              onChanged: (_) => provider.toggleDone(t.id),
+                              // ✅ CORRIGIDO: async/await correto no onChanged
+                              onChanged: (val) async {
+                                await provider.toggleDone(t.id);
+                              },
                             ),
                             title: Text(
                               t.title,
@@ -159,12 +154,13 @@ class HomeScreen extends StatelessWidget {
                                   ),
                                   IconButton(
                                     icon: const Icon(Icons.delete),
+                                    // ✅ CORRIGIDO: async/await no delete
                                     onPressed: () async {
                                       final confirm = await _confirmDelete(
                                         context,
                                       );
                                       if (confirm) {
-                                        provider.deleteTask(t.id);
+                                        await provider.deleteTask(t.id);
                                       }
                                     },
                                   ),
@@ -187,12 +183,14 @@ class HomeScreen extends StatelessWidget {
   }
 
   // ================= FORMAT =================
+
   String _formatDate(DateTime? date) {
     if (date == null) return "";
     return "${date.day}/${date.month}/${date.year}";
   }
 
   // ================= META =================
+
   void _showGoalDialog(BuildContext context, BrainProProvider provider) {
     final controller = TextEditingController(
       text: provider.dailyGoalMinutes.toString(),
@@ -214,12 +212,12 @@ class HomeScreen extends StatelessWidget {
                 child: const Text("Cancelar"),
               ),
               ElevatedButton(
-                onPressed: () {
+                onPressed: () async {
                   final value = int.tryParse(controller.text);
                   if (value != null && value > 0) {
-                    provider.setDailyGoal(value);
+                    await provider.setDailyGoal(value);
                   }
-                  Navigator.pop(context);
+                  if (context.mounted) Navigator.pop(context);
                 },
                 child: const Text("Salvar"),
               ),
@@ -229,15 +227,14 @@ class HomeScreen extends StatelessWidget {
   }
 
   // ================= ADD TASK =================
+
   void _showAddTask(BuildContext context, BrainProProvider provider) {
     String title = "";
     bool importance = false;
     bool urgency = false;
-
     String selectedCategory = "Trabalho";
     String customCategory = "";
     DateTime? selectedDate;
-
     final categories = ["Trabalho", "Estudos", "Dia a Dia", "Outros"];
 
     showDialog(
@@ -257,7 +254,6 @@ class HomeScreen extends StatelessWidget {
                           ),
                           onChanged: (val) => title = val,
                         ),
-
                         DropdownButtonFormField(
                           value: selectedCategory,
                           items:
@@ -274,7 +270,6 @@ class HomeScreen extends StatelessWidget {
                                 () => selectedCategory = val.toString(),
                               ),
                         ),
-
                         if (selectedCategory == "Outros")
                           TextField(
                             decoration: const InputDecoration(
@@ -282,7 +277,6 @@ class HomeScreen extends StatelessWidget {
                             ),
                             onChanged: (val) => customCategory = val,
                           ),
-
                         ListTile(
                           title: Text(
                             selectedDate != null
@@ -296,19 +290,15 @@ class HomeScreen extends StatelessWidget {
                               firstDate: DateTime.now(),
                               lastDate: DateTime(2100),
                             );
-
-                            if (picked != null) {
+                            if (picked != null)
                               setState(() => selectedDate = picked);
-                            }
                           },
                         ),
-
                         SwitchListTile(
                           title: const Text("Importante"),
                           value: importance,
                           onChanged: (val) => setState(() => importance = val),
                         ),
-
                         SwitchListTile(
                           title: const Text("Urgente"),
                           value: urgency,
@@ -319,22 +309,21 @@ class HomeScreen extends StatelessWidget {
                   ),
                   actions: [
                     ElevatedButton(
-                      onPressed: () {
+                      // ✅ CORRIGIDO: await no addTask
+                      onPressed: () async {
                         if (title.isNotEmpty) {
                           final category =
                               selectedCategory == "Outros"
                                   ? customCategory
                                   : selectedCategory;
-
-                          provider.addTask(
+                          await provider.addTask(
                             title,
                             importance,
                             urgency,
                             category,
                             selectedDate,
                           );
-
-                          Navigator.pop(context);
+                          if (context.mounted) Navigator.pop(context);
                         }
                       },
                       child: const Text("Salvar"),
@@ -346,20 +335,18 @@ class HomeScreen extends StatelessWidget {
   }
 
   // ================= EDIT =================
+
   void _showEditTask(
     BuildContext context,
     BrainProProvider provider,
     Task task,
   ) {
     final controller = TextEditingController(text: task.title);
-
     bool importance = task.importance;
     bool urgency = task.urgency;
     DateTime? date = task.dueDate;
-
     String category = task.category;
     String customCategory = "";
-
     final categories = ["Trabalho", "Estudos", "Dia a Dia", "Outros"];
 
     showDialog(
@@ -374,7 +361,6 @@ class HomeScreen extends StatelessWidget {
                     child: Column(
                       children: [
                         TextField(controller: controller),
-
                         DropdownButtonFormField(
                           value: category,
                           items:
@@ -390,7 +376,6 @@ class HomeScreen extends StatelessWidget {
                               (val) =>
                                   setState(() => category = val.toString()),
                         ),
-
                         if (category == "Outros")
                           TextField(
                             decoration: const InputDecoration(
@@ -398,7 +383,6 @@ class HomeScreen extends StatelessWidget {
                             ),
                             onChanged: (val) => customCategory = val,
                           ),
-
                         ListTile(
                           title: Text(
                             date != null
@@ -412,19 +396,14 @@ class HomeScreen extends StatelessWidget {
                               firstDate: DateTime.now(),
                               lastDate: DateTime(2100),
                             );
-
-                            if (picked != null) {
-                              setState(() => date = picked);
-                            }
+                            if (picked != null) setState(() => date = picked);
                           },
                         ),
-
                         SwitchListTile(
                           title: const Text("Importante"),
                           value: importance,
                           onChanged: (val) => setState(() => importance = val),
                         ),
-
                         SwitchListTile(
                           title: const Text("Urgente"),
                           value: urgency,
@@ -435,8 +414,9 @@ class HomeScreen extends StatelessWidget {
                   ),
                   actions: [
                     ElevatedButton(
-                      onPressed: () {
-                        provider.updateTask(
+                      // ✅ CORRIGIDO: await no updateTask
+                      onPressed: () async {
+                        await provider.updateTask(
                           task.id,
                           controller.text,
                           importance,
@@ -444,8 +424,7 @@ class HomeScreen extends StatelessWidget {
                           category == "Outros" ? customCategory : category,
                           date,
                         );
-
-                        Navigator.pop(context);
+                        if (context.mounted) Navigator.pop(context);
                       },
                       child: const Text("Salvar"),
                     ),
@@ -542,9 +521,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _divider() {
-    return Container(height: 40, width: 1, color: Colors.white24);
-  }
+  Widget _divider() => Container(height: 40, width: 1, color: Colors.white24);
 
   String _getLabel(Task t) {
     if (t.importance && t.urgency) return "🔥 Fazer agora";
