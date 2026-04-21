@@ -1,14 +1,27 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- PERMISSÕES (fora da tag <application>, dentro de <manifest>) -->
+    <!-- ================= PERMISSÕES ================= -->
+
+    <!-- Notificações (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
+    <!-- Reiniciar notificações após reboot -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+
+    <!-- Alarmes precisos -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+
+    <!-- 🔥 ESSENCIAL para modo foco -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+
+    <!-- ================= APP ================= -->
 
     <application
         android:label="brainpro"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+
+        <!-- ================= MAIN ACTIVITY ================= -->
 
         <activity
             android:name=".MainActivity"
@@ -31,19 +44,21 @@
 
         </activity>
 
-        <!-- Flutter embedding v2 -->
+        <!-- ================= FLUTTER ================= -->
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
 
-        <!-- NOTIFICAÇÕES (flutter_local_notifications) -->
-        <receiver
-            android:exported="false"
-            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
+        <!-- ================= NOTIFICAÇÕES ================= -->
 
         <receiver
-            android:exported="false"
-            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false"/>
+
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:exported="false">
 
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
@@ -51,9 +66,17 @@
 
         </receiver>
 
+        <!-- ================= FOREGROUND SERVICE (🔥 NOVO) ================= -->
+
+        <service
+            android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
     </application>
 
-    <!-- Permissão para Process Text (Flutter engine) -->
+    <!-- ================= PROCESS TEXT ================= -->
+
     <queries>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>

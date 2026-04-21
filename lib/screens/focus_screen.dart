@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/task_model.dart';
 import '../models/focus_session_model.dart';
 import '../providers/brain_pro_provider.dart';
+import '../services/dnd_service.dart';
 
 class FocusScreen extends StatefulWidget {
   final Task task;
@@ -24,26 +25,59 @@ class _FocusScreenState extends State<FocusScreen> {
   Timer? _timer;
   late DateTime _start;
 
+  bool _isPaused = false;
+
   @override
   void initState() {
     super.initState();
     _seconds = widget.durationMinutes * 60;
     _start = DateTime.now();
+
+    _enableDnd(); // 🔥 ativa foco automaticamente
     _startTimer();
   }
 
+  // ================= TIMER =================
+
   void _startTimer() {
+    _timer?.cancel(); // evita múltiplos timers
+
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_seconds > 0) {
+      if (_seconds > 0 && !_isPaused) {
         setState(() => _seconds--);
-      } else {
+      } else if (_seconds == 0) {
         _finishSession();
       }
     });
   }
 
-  void _finishSession() {
+  Future<void> _togglePause() async {
+    setState(() => _isPaused = !_isPaused);
+
+    if (_isPaused) {
+      _timer?.cancel();
+      await _disableDnd(); // 🔔 pausa libera notificações
+    } else {
+      _startTimer();
+      await _enableDnd(); // 🔕 volta foco
+    }
+  }
+
+  // ================= DND =================
+
+  Future<void> _enableDnd() async {
+    await DndService.instance.enable();
+  }
+
+  Future<void> _disableDnd() async {
+    await DndService.instance.disable();
+  }
+
+  // ================= FINALIZAR =================
+
+  Future<void> _finishSession() async {
     _timer?.cancel();
+    await _disableDnd(); // sempre desativa
 
     final provider = Provider.of<BrainProProvider>(context, listen: false);
 
@@ -56,6 +90,8 @@ class _FocusScreenState extends State<FocusScreen> {
     );
 
     provider.completePomodoro();
+
+    if (!mounted) return;
 
     Navigator.pop(context);
 
@@ -73,8 +109,11 @@ class _FocusScreenState extends State<FocusScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _disableDnd(); // failsafe
     super.dispose();
   }
+
+  // ================= UI =================
 
   String _formatTime() {
     final m = (_seconds ~/ 60).toString().padLeft(2, '0');
@@ -94,7 +133,9 @@ class _FocusScreenState extends State<FocusScreen> {
               widget.task.title,
               style: const TextStyle(color: Colors.white, fontSize: 22),
             ),
+
             const SizedBox(height: 40),
+
             Text(
               _formatTime(),
               style: const TextStyle(
@@ -103,11 +144,31 @@ class _FocusScreenState extends State<FocusScreen> {
                 fontWeight: FontWeight.bold,
               ),
             ),
+
             const SizedBox(height: 40),
-            TextButton(
-              onPressed: _finishSession,
-              child: const Text("PARAR", style: TextStyle(color: Colors.white)),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ElevatedButton(
+                  onPressed: _togglePause,
+                  child: Text(_isPaused ? "RETOMAR" : "PAUSAR"),
+                ),
+
+                const SizedBox(width: 20),
+
+                ElevatedButton(
+                  onPressed: _finishSession,
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                  child: const Text("PARAR"),
+                ),
+              ],
             ),
+
+            const SizedBox(height: 20),
+
+            if (_isPaused)
+              const Text("Pausado", style: TextStyle(color: Colors.white54)),
           ],
         ),
       ),
