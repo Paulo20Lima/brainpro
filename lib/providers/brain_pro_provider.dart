@@ -21,7 +21,6 @@ class BrainProProvider with ChangeNotifier {
   Future<void> init() async {
     await _db.init();
 
-    // Notificação inicializa separado — erro aqui não trava o app
     try {
       await _notif.init();
     } catch (_) {}
@@ -53,14 +52,15 @@ class BrainProProvider with ChangeNotifier {
   List<Task> get tasks => _tasks;
   List<Task> get pendingTasks => _tasks.where((t) => !t.isDone).toList();
   List<Task> get completedTasks => _tasks.where((t) => t.isDone).toList();
+  List<FocusSession> get sessions => _sessions; // 🔥 exposto para ReportService
 
   int get streak => _streak;
   int get dailyGoalMinutes => _dailyGoalMinutes;
   int get pomodoroCount => _pomodoroCount;
   bool get isLongBreak => _pomodoroCount % 4 == 0 && _pomodoroCount != 0;
 
-  // ================= ID SEGURO PARA NOTIFICAÇÃO =================
-  // hashCode pode ser negativo no Dart — Android só aceita positivo
+  // ================= ID SEGURO NOTIFICAÇÃO =================
+
   int _safeNotifId(String id) => id.hashCode.abs() % 2147483647;
 
   // ================= TASK =================
@@ -79,16 +79,11 @@ class BrainProProvider with ChangeNotifier {
       category: category,
       dueDate: dueDate,
     );
-
     await _db.insertTask(task);
     _tasks.add(task);
-
     try {
-      if (_notif.isDueToday(dueDate)) {
-        await _notif.notifyTaskDueToday(task);
-      }
+      if (_notif.isDueToday(dueDate)) await _notif.notifyTaskDueToday(task);
     } catch (_) {}
-
     notifyListeners();
   }
 
@@ -106,24 +101,17 @@ class BrainProProvider with ChangeNotifier {
     t.urgency = urg;
     t.category = category;
     t.dueDate = dueDate;
-
     await _db.updateTask(t);
-
     try {
-      if (_notif.isDueToday(dueDate)) {
-        await _notif.notifyTaskDueToday(t);
-      }
+      if (_notif.isDueToday(dueDate)) await _notif.notifyTaskDueToday(t);
     } catch (_) {}
-
     notifyListeners();
   }
 
   Future<void> deleteTask(String id) async {
-    // Banco e lista primeiro — notificação é secundária
     await _db.deleteTask(id);
     _tasks.removeWhere((t) => t.id == id);
     notifyListeners();
-
     try {
       await _notif.cancel(_safeNotifId(id));
       await _notif.cancel(_safeNotifId(id) + 1);
@@ -132,17 +120,13 @@ class BrainProProvider with ChangeNotifier {
 
   Future<void> toggleDone(String id) async {
     final t = _tasks.firstWhere((e) => e.id == id);
-
     if (t.isDone) {
       t.markUndone();
     } else {
       t.markDone();
     }
-
-    // Banco primeiro — notificação é secundária
     await _db.updateTask(t);
     notifyListeners();
-
     try {
       if (t.isDone) {
         await _notif.cancel(_safeNotifId(id));
@@ -155,14 +139,11 @@ class BrainProProvider with ChangeNotifier {
 
   Task? getAutoTask() {
     if (pendingTasks.isEmpty) return null;
-
     final critical =
         pendingTasks.where((t) => t.importance && t.urgency).toList();
     if (critical.isNotEmpty) return critical.first;
-
     final important = pendingTasks.where((t) => t.importance).toList();
     if (important.isNotEmpty) return null;
-
     return pendingTasks.first;
   }
 
@@ -192,15 +173,12 @@ class BrainProProvider with ChangeNotifier {
   Future<void> addSession(FocusSession session) async {
     await _db.insertSession(session);
     _sessions.add(session);
-
     final task = _tasks.firstWhere(
       (t) => t.id == session.taskId,
       orElse: () => throw Exception("Task não encontrada"),
     );
-
     task.addFocusSession(session.durationMinutes);
     await _db.updateTask(task);
-
     await _updateStreak(session.startTime);
     notifyListeners();
   }
@@ -221,7 +199,6 @@ class BrainProProvider with ChangeNotifier {
 
   Future<void> _updateStreak(DateTime date) async {
     final today = DateTime(date.year, date.month, date.day);
-
     if (_lastActiveDay == null) {
       _streak = 1;
     } else {
@@ -231,16 +208,13 @@ class BrainProProvider with ChangeNotifier {
         _lastActiveDay!.day,
       );
       final diff = today.difference(last).inDays;
-
       if (diff == 0) {
-        // mesmo dia
       } else if (diff == 1) {
         _streak++;
       } else {
         _streak = 1;
       }
     }
-
     _lastActiveDay = today;
     await _db.setSetting('streak', _streak.toString());
     await _db.setSetting('lastActiveDay', today.toIso8601String());
@@ -271,10 +245,11 @@ class BrainProProvider with ChangeNotifier {
   Task? getMostProcrastinatedTask() {
     final now = DateTime.now();
     final lateTasks =
-        _tasks.where((t) {
-          return !t.isDone && t.dueDate != null && t.dueDate!.isBefore(now);
-        }).toList();
-
+        _tasks
+            .where(
+              (t) => !t.isDone && t.dueDate != null && t.dueDate!.isBefore(now),
+            )
+            .toList();
     if (lateTasks.isEmpty) return null;
     lateTasks.sort((a, b) => a.dueDate!.compareTo(b.dueDate!));
     return lateTasks.first;
