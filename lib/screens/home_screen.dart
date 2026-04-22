@@ -4,6 +4,7 @@ import '../providers/brain_pro_provider.dart';
 import '../screens/focus_screen.dart';
 import '../screens/eisenhower_screen.dart';
 import '../screens/report_screen.dart';
+import '../screens/calendar_screen.dart';
 import '../models/task_model.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -19,7 +20,17 @@ class HomeScreen extends StatelessWidget {
         title: const Text("BrainPro"),
         actions: [
           IconButton(
+            icon: const Icon(Icons.calendar_month),
+            tooltip: 'Calendário',
+            onPressed:
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const CalendarScreen()),
+                ),
+          ),
+          IconButton(
             icon: const Icon(Icons.bar_chart),
+            tooltip: 'Relatórios',
             onPressed:
                 () => Navigator.push(
                   context,
@@ -28,6 +39,7 @@ class HomeScreen extends StatelessWidget {
           ),
           IconButton(
             icon: const Icon(Icons.grid_view),
+            tooltip: 'Matriz de prioridades',
             onPressed:
                 () => Navigator.push(
                   context,
@@ -124,7 +136,6 @@ class HomeScreen extends StatelessWidget {
                           child: ListTile(
                             leading: Checkbox(
                               value: t.isDone,
-                              // ✅ CORRIGIDO: async/await correto no onChanged
                               onChanged: (val) async {
                                 await provider.toggleDone(t.id);
                               },
@@ -154,7 +165,6 @@ class HomeScreen extends StatelessWidget {
                                   ),
                                   IconButton(
                                     icon: const Icon(Icons.delete),
-                                    // ✅ CORRIGIDO: async/await no delete
                                     onPressed: () async {
                                       final confirm = await _confirmDelete(
                                         context,
@@ -309,7 +319,6 @@ class HomeScreen extends StatelessWidget {
                   ),
                   actions: [
                     ElevatedButton(
-                      // ✅ CORRIGIDO: await no addTask
                       onPressed: () async {
                         if (title.isNotEmpty) {
                           final category =
@@ -414,7 +423,6 @@ class HomeScreen extends StatelessWidget {
                   ),
                   actions: [
                     ElevatedButton(
-                      // ✅ CORRIGIDO: await no updateTask
                       onPressed: () async {
                         await provider.updateTask(
                           task.id,
