@@ -631,7 +631,7 @@ class _AboutScreenState extends State<AboutScreen>
           const Text(
             'O BrainPro usa importância e urgência definidas por você para '
             'classificar cada tarefa automaticamente e sugerir qual iniciar '
-            'ao tocar em "Start Now".',
+            'ao tocar em "Iniciar agora".',
             style: TextStyle(fontSize: 12, color: Colors.white38, height: 1.6),
           ),
         ],

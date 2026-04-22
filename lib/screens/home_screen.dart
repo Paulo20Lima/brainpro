@@ -183,7 +183,7 @@ class HomeScreen extends StatelessWidget {
                   _showTaskSelection(context, provider);
                 }
               },
-              child: const Text("START NOW"),
+              child: const Text("INICIAR AGORA"),
             ),
           ),
 

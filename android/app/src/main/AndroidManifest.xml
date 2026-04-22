@@ -17,7 +17,7 @@
     <!-- ================= APP ================= -->
 
     <application
-        android:label="brainpro"
+        android:label="BrainPro"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
 
