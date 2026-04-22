@@ -13,7 +13,8 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<BrainProProvider>(context);
-    final completedCount = provider.tasks.where((t) => t.isDone).length;
+    final completedCount = provider.completedTasks.length;
+    final pendingCount = provider.pendingTasks.length;
 
     return Scaffold(
       appBar: AppBar(
@@ -61,17 +62,35 @@ class HomeScreen extends StatelessWidget {
             ),
             child: Column(
               children: [
+                // Linha 1: foco | streak | concluídas
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     _buildStat("Foco", "${provider.todayFocusMinutes} min"),
                     _divider(),
-                    _buildStat("🔥", "${provider.streak}"),
+                    _buildStat("🔥 Streak", "${provider.streak}"),
                     _divider(),
-                    _buildStat("✅", "$completedCount"),
+                    _buildStat("✅ Feitas", "$completedCount"),
                   ],
                 ),
-                const SizedBox(height: 12),
+
+                const SizedBox(height: 14),
+                const Divider(color: Colors.white12, height: 1),
+                const SizedBox(height: 14),
+
+                // Linha 2: pendentes | progresso do dia
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _buildStat("⏳ Pendentes", "$pendingCount"),
+                    _divider(),
+                    _buildStatProgress(provider),
+                  ],
+                ),
+
+                const SizedBox(height: 14),
+
+                // Meta diária (clicável)
                 GestureDetector(
                   onTap: () => _showGoalDialog(context, provider),
                   child: Text(
@@ -85,6 +104,30 @@ class HomeScreen extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: provider.goalProgress,
                     minHeight: 8,
+                    backgroundColor: Colors.white12,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      provider.goalProgress >= 1.0
+                          ? Colors.greenAccent
+                          : Colors.deepPurpleAccent,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 14),
+
+                // 🔄 Botão Recomeçar hoje
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.refresh, size: 16),
+                    label: const Text("Recomeçar hoje"),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white54,
+                      side: const BorderSide(color: Colors.white24),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      textStyle: const TextStyle(fontSize: 13),
+                    ),
+                    onPressed: () => _confirmResetDay(context, provider),
                   ),
                 ),
               ],
@@ -189,6 +232,47 @@ class HomeScreen extends StatelessWidget {
         onPressed: () => _showAddTask(context, provider),
         child: const Icon(Icons.add),
       ),
+    );
+  }
+
+  // ================= RECOMEÇAR HOJE =================
+
+  void _confirmResetDay(BuildContext context, BrainProProvider provider) {
+    showDialog(
+      context: context,
+      builder:
+          (_) => AlertDialog(
+            backgroundColor: const Color(0xFF1C1C1E),
+            title: const Text("Recomeçar hoje?"),
+            content: const Text(
+              "As sessões de foco e tarefas concluídas hoje serão zeradas.\n\n"
+              "O histórico de outros dias fica intacto. 👍",
+              style: TextStyle(color: Colors.white70),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text("Cancelar"),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.deepPurpleAccent,
+                ),
+                onPressed: () async {
+                  Navigator.pop(context);
+                  await provider.resetDay();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Dia reiniciado! Bora de novo 💪'),
+                      ),
+                    );
+                  }
+                },
+                child: const Text("Recomeçar"),
+              ),
+            ],
+          ),
     );
   }
 
@@ -518,6 +602,8 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  // ================= UI HELPERS =================
+
   Widget _buildStat(String label, String value) {
     return Column(
       children: [
@@ -525,7 +611,40 @@ class HomeScreen extends StatelessWidget {
           value,
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
-        Text(label, style: const TextStyle(color: Colors.white54)),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white54, fontSize: 12),
+        ),
+      ],
+    );
+  }
+
+  /// Stat especial que mostra o progresso em % com texto
+  Widget _buildStatProgress(BrainProProvider provider) {
+    final pct = (provider.goalProgress * 100).toInt();
+    final color =
+        pct >= 100
+            ? Colors.greenAccent
+            : pct >= 50
+            ? Colors.amberAccent
+            : Colors.white;
+
+    return Column(
+      children: [
+        Text(
+          "$pct%",
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
+        ),
+        const SizedBox(height: 2),
+        const Text(
+          "Progresso",
+          style: TextStyle(color: Colors.white54, fontSize: 12),
+        ),
       ],
     );
   }

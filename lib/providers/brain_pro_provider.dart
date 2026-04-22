@@ -52,7 +52,7 @@ class BrainProProvider with ChangeNotifier {
   List<Task> get tasks => _tasks;
   List<Task> get pendingTasks => _tasks.where((t) => !t.isDone).toList();
   List<Task> get completedTasks => _tasks.where((t) => t.isDone).toList();
-  List<FocusSession> get sessions => _sessions; // 🔥 exposto para ReportService
+  List<FocusSession> get sessions => _sessions;
 
   int get streak => _streak;
   int get dailyGoalMinutes => _dailyGoalMinutes;
@@ -218,6 +218,36 @@ class BrainProProvider with ChangeNotifier {
     _lastActiveDay = today;
     await _db.setSetting('streak', _streak.toString());
     await _db.setSetting('lastActiveDay', today.toIso8601String());
+  }
+
+  // ================= RECOMEÇAR DIA =================
+
+  /// Zera o progresso do dia (sessões de hoje + tarefas concluídas hoje),
+  /// mas mantém histórico de outros dias intacto.
+  Future<void> resetDay() async {
+    final today = DateTime.now();
+
+    // Remove sessões de hoje da lista em memória (mantém histórico no DB)
+    _sessions.removeWhere(
+      (s) =>
+          s.date.year == today.year &&
+          s.date.month == today.month &&
+          s.date.day == today.day,
+    );
+
+    // Desmarca tarefas concluídas hoje
+    for (final t in _tasks) {
+      if (t.isDone &&
+          t.completedAt != null &&
+          t.completedAt!.year == today.year &&
+          t.completedAt!.month == today.month &&
+          t.completedAt!.day == today.day) {
+        t.markUndone();
+        await _db.updateTask(t);
+      }
+    }
+
+    notifyListeners();
   }
 
   // ================= TAREFAS HOJE =================
