@@ -21,6 +21,16 @@ class ReportService {
   static final ReportService instance = ReportService._();
   ReportService._();
 
+  // ================= STREAK LEVEL =================
+
+  String _getStreakLevel(int days) {
+    if (days >= 30) return '🏆 Elite';
+    if (days >= 15) return '🧠 Disciplina';
+    if (days >= 8)  return '🔥 Focado';
+    if (days >= 4)  return '⚡ Consistente';
+    return '🔰 Iniciante';
+  }
+
   // ================= PDF =================
 
   Future<Uint8List> generatePdf(BrainProProvider provider) async {
@@ -40,8 +50,9 @@ class ReportService {
     final bestDay = _getBestDay(daysData);
     final worstDay = _getWorstDay(daysData);
     final bestCategory = _getTopCategory(categoryData);
-
     final evolution = _fakeMonthlyEvolution();
+
+    final streakLevel = _getStreakLevel(provider.streak);
 
     pdf.addPage(
       pw.MultiPage(
@@ -50,46 +61,60 @@ class ReportService {
           theme: pw.ThemeData.withFont(base: font, bold: bold),
           buildBackground: (_) => pw.Container(color: _dark),
         ),
-        build:
-            (_) => [
-              _wrappedHeader(bold),
+        build: (_) => [
+          _wrappedHeader(bold),
 
-              pw.SizedBox(height: 20),
+          pw.SizedBox(height: 20),
 
-              _bigNumber("Tempo total", "$totalMinutes min", bold),
+          // 🔥 STREAK
+          pw.Container(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: pw.BoxDecoration(
+              color: _card,
+              borderRadius: pw.BorderRadius.circular(12),
+            ),
+            child: pw.Text(
+              'Sequência atual: ${provider.streak} dias — $streakLevel',
+              style: pw.TextStyle(font: bold, fontSize: 13, color: PdfColors.white),
+            ),
+          ),
 
-              pw.SizedBox(height: 20),
+          pw.SizedBox(height: 20),
 
-              _insightText(
-                "Você focou mais em ${bestCategory.name} (${bestCategory.percent}%). "
-                "Seu dia mais produtivo foi ${bestDay.key} com ${bestDay.value} min. "
-                "Seu dia menos produtivo foi ${worstDay.key} com ${worstDay.value} min. "
-                "Evolução mensal: +$evolution%. Parabéns! 🔥",
-                font,
-              ),
+          _bigNumber("Tempo total", "$totalMinutes min", bold),
 
-              pw.SizedBox(height: 20),
+          pw.SizedBox(height: 20),
 
-              _sectionTitle("Ranking de dias", bold),
-              pw.SizedBox(height: 10),
-              _daysChart(daysData, font, bold),
+          _insightText(
+            "Você focou mais em ${bestCategory.name} (${bestCategory.percent}%). "
+            "Seu dia mais produtivo foi ${bestDay.key} com ${bestDay.value} min. "
+            "Seu dia menos produtivo foi ${worstDay.key} com ${worstDay.value} min. "
+            "Evolução mensal: +$evolution%. Parabéns! 🔥",
+            font,
+          ),
 
-              pw.SizedBox(height: 20),
+          pw.SizedBox(height: 20),
 
-              _sectionTitle("Tempo por categoria", bold),
-              pw.SizedBox(height: 10),
-              _categoryChart(categoryData, font, bold),
+          _sectionTitle("Ranking de dias", bold),
+          pw.SizedBox(height: 10),
+          _daysChart(daysData, font, bold),
 
-              pw.SizedBox(height: 20),
+          pw.SizedBox(height: 20),
 
-              _sectionTitle("Evolução", bold),
-              pw.SizedBox(height: 10),
-              _lineChart(font),
+          _sectionTitle("Tempo por categoria", bold),
+          pw.SizedBox(height: 10),
+          _categoryChart(categoryData, font, bold),
 
-              pw.SizedBox(height: 30),
+          pw.SizedBox(height: 20),
 
-              _footer(font),
-            ],
+          _sectionTitle("Evolução", bold),
+          pw.SizedBox(height: 10),
+          _lineChart(font),
+
+          pw.SizedBox(height: 30),
+
+          _footer(font),
+        ],
       ),
     );
 
@@ -206,38 +231,37 @@ class ReportService {
       ),
       padding: const pw.EdgeInsets.all(12),
       child: pw.Column(
-        children:
-            data.entries.map((e) {
-              final pct = max == 0 ? 0.0 : (e.value / max).toDouble();
+        children: data.entries.map((e) {
+          final pct = max == 0 ? 0.0 : (e.value / max).toDouble();
 
-              return pw.Padding(
-                padding: const pw.EdgeInsets.symmetric(vertical: 4),
-                child: pw.Row(
-                  children: [
-                    pw.SizedBox(
-                      width: 40,
-                      child: pw.Text(
-                        e.key,
-                        style: pw.TextStyle(font: font, fontSize: 9),
-                      ),
-                    ),
-                    pw.Container(
-                      width: (180 * pct).toDouble(),
-                      height: 6,
-                      decoration: pw.BoxDecoration(
-                        color: _blue,
-                        borderRadius: pw.BorderRadius.circular(4),
-                      ),
-                    ),
-                    pw.SizedBox(width: 6),
-                    pw.Text(
-                      "${e.value}m",
-                      style: pw.TextStyle(font: bold, fontSize: 9),
-                    ),
-                  ],
+          return pw.Padding(
+            padding: const pw.EdgeInsets.symmetric(vertical: 4),
+            child: pw.Row(
+              children: [
+                pw.SizedBox(
+                  width: 40,
+                  child: pw.Text(
+                    e.key,
+                    style: pw.TextStyle(font: font, fontSize: 9),
+                  ),
                 ),
-              );
-            }).toList(),
+                pw.Container(
+                  width: (180 * pct).toDouble(),
+                  height: 6,
+                  decoration: pw.BoxDecoration(
+                    color: _blue,
+                    borderRadius: pw.BorderRadius.circular(4),
+                  ),
+                ),
+                pw.SizedBox(width: 6),
+                pw.Text(
+                  "${e.value}m",
+                  style: pw.TextStyle(font: bold, fontSize: 9),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
       ),
     );
   }
@@ -260,62 +284,60 @@ class ReportService {
       ),
       padding: const pw.EdgeInsets.all(12),
       child: pw.Column(
-        children:
-            data.entries.map((e) {
-              final pct = total == 0 ? 0.0 : (e.value / total).toDouble();
+        children: data.entries.map((e) {
+          final pct = total == 0 ? 0.0 : (e.value / total).toDouble();
+          final percentText = (pct * 100).round();
+          final color = colors[colorIndex++ % colors.length];
 
-              final percentText = (pct * 100).round();
-              final color = colors[colorIndex++ % colors.length];
-
-              return pw.Padding(
-                padding: const pw.EdgeInsets.symmetric(vertical: 6),
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+          return pw.Padding(
+            padding: const pw.EdgeInsets.symmetric(vertical: 6),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Row(
                   children: [
-                    pw.Row(
-                      children: [
-                        pw.Container(
-                          width: 10,
-                          height: 10,
-                          decoration: pw.BoxDecoration(
-                            color: color,
-                            borderRadius: pw.BorderRadius.circular(2),
-                          ),
-                        ),
-                        pw.SizedBox(width: 8),
-                        pw.Expanded(
-                          child: pw.Text(
-                            e.key,
-                            style: pw.TextStyle(
-                              font: font,
-                              fontSize: 10,
-                              color: PdfColors.white,
-                            ),
-                          ),
-                        ),
-                        pw.Text(
-                          '${e.value} min ($percentText%)',
-                          style: pw.TextStyle(
-                            font: bold,
-                            fontSize: 10,
-                            color: PdfColors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                    pw.SizedBox(height: 4),
                     pw.Container(
-                      width: (200 * pct).toDouble(),
-                      height: 6,
+                      width: 10,
+                      height: 10,
                       decoration: pw.BoxDecoration(
                         color: color,
-                        borderRadius: pw.BorderRadius.circular(4),
+                        borderRadius: pw.BorderRadius.circular(2),
+                      ),
+                    ),
+                    pw.SizedBox(width: 8),
+                    pw.Expanded(
+                      child: pw.Text(
+                        e.key,
+                        style: pw.TextStyle(
+                          font: font,
+                          fontSize: 10,
+                          color: PdfColors.white,
+                        ),
+                      ),
+                    ),
+                    pw.Text(
+                      '${e.value} min ($percentText%)',
+                      style: pw.TextStyle(
+                        font: bold,
+                        fontSize: 10,
+                        color: PdfColors.white,
                       ),
                     ),
                   ],
                 ),
-              );
-            }).toList(),
+                pw.SizedBox(height: 4),
+                pw.Container(
+                  width: (200 * pct).toDouble(),
+                  height: 6,
+                  decoration: pw.BoxDecoration(
+                    color: color,
+                    borderRadius: pw.BorderRadius.circular(4),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
       ),
     );
   }

@@ -12,19 +12,27 @@ class ReportScreen extends StatefulWidget {
 }
 
 class _ReportScreenState extends State<ReportScreen> {
-  String? _selectedCategory; // null = todas
+  String? _selectedCategory;
   bool _isLoading = false;
+
+  // ================= STREAK LEVEL =================
+
+  String _getStreakLevel(int days) {
+    if (days >= 30) return '🏆 Elite';
+    if (days >= 15) return '🧠 Disciplina';
+    if (days >= 8) return '🔥 Focado';
+    if (days >= 4) return '⚡ Consistente';
+    return '🔰 Iniciante';
+  }
 
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<BrainProProvider>(context);
     final data = provider.getLast7DaysFocus();
 
-    // Categorias únicas das tarefas futuras
     final categories =
         provider.upcomingTasks.map((t) => t.category).toSet().toList()..sort();
 
-    // Filtro aplicado
     final filteredUpcoming =
         _selectedCategory == null
             ? provider.upcomingTasks
@@ -36,13 +44,11 @@ class _ReportScreenState extends State<ReportScreen> {
       appBar: AppBar(
         title: const Text("Relatórios"),
         actions: [
-          // 📤 Compartilhar
           IconButton(
             icon: const Icon(Icons.share),
             tooltip: 'Compartilhar relatório',
             onPressed: _isLoading ? null : () => _share(context, provider),
           ),
-          // 📄 Exportar PDF
           IconButton(
             icon: const Icon(Icons.picture_as_pdf),
             tooltip: 'Exportar PDF',
@@ -50,7 +56,6 @@ class _ReportScreenState extends State<ReportScreen> {
           ),
         ],
       ),
-
       body:
           _isLoading
               ? const Center(
@@ -68,34 +73,27 @@ class _ReportScreenState extends State<ReportScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 🔥 STREAK
                     _streakCard(provider),
                     const SizedBox(height: 12),
 
-                    // ✅ RESUMO TAREFAS
                     _taskSummary(provider),
                     const SizedBox(height: 12),
 
-                    // ⏱ FOCO HOJE
                     _focusToday(provider),
                     const SizedBox(height: 20),
 
-                    // 📊 GRÁFICO 7 DIAS
                     _chart(data),
                     const SizedBox(height: 20),
 
-                    // 🧠 INSIGHTS
                     _insights(provider),
                     const SizedBox(height: 20),
 
-                    // 📅 PRÓXIMAS TAREFAS COM FILTRO
                     _upcomingHeader(categories),
                     const SizedBox(height: 10),
                     _upcoming(filteredUpcoming),
 
                     const SizedBox(height: 30),
 
-                    // 💎 BOTÕES PREMIUM
                     _premiumButtons(context, provider),
 
                     const SizedBox(height: 20),
@@ -175,7 +173,6 @@ class _ReportScreenState extends State<ReportScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                // Chip "Todas"
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: FilterChip(
@@ -184,7 +181,6 @@ class _ReportScreenState extends State<ReportScreen> {
                     onSelected: (_) => setState(() => _selectedCategory = null),
                   ),
                 ),
-                // Chips por categoria
                 ...categories.map(
                   (cat) => Padding(
                     padding: const EdgeInsets.only(right: 6),
@@ -259,14 +255,31 @@ class _ReportScreenState extends State<ReportScreen> {
   // ================= STREAK =================
 
   Widget _streakCard(provider) {
+    final level = _getStreakLevel(provider.streak);
     return _card(
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text('🔥 Streak'),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Sequência atual',
+                style: TextStyle(color: Colors.white54, fontSize: 12),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                level,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
           Text(
             '${provider.streak} dias',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
           ),
         ],
       ),

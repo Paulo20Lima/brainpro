@@ -300,8 +300,9 @@ class HomeScreen extends StatelessWidget {
                               firstDate: DateTime.now(),
                               lastDate: DateTime(2100),
                             );
-                            if (picked != null)
+                            if (picked != null) {
                               setState(() => selectedDate = picked);
+                            }
                           },
                         ),
                         SwitchListTile(
