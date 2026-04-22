@@ -5,6 +5,7 @@ import '../screens/focus_screen.dart';
 import '../screens/eisenhower_screen.dart';
 import '../screens/report_screen.dart';
 import '../screens/calendar_screen.dart';
+import '../screens/about_screen.dart';
 import '../models/task_model.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -46,6 +47,39 @@ class HomeScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(builder: (_) => const EisenhowerScreen()),
                 ),
+          ),
+          // ── MENU MAIS ────────────────────────────
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert),
+            color: const Color(0xFF1C1C1E),
+            onSelected: (value) {
+              if (value == 'sobre') {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AboutScreen()),
+                );
+              }
+            },
+            itemBuilder:
+                (_) => [
+                  const PopupMenuItem(
+                    value: 'sobre',
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          size: 18,
+                          color: Colors.white70,
+                        ),
+                        SizedBox(width: 10),
+                        Text(
+                          'Sobre o BrainPro',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
           ),
         ],
       ),
@@ -620,7 +654,6 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  /// Stat especial que mostra o progresso em % com texto
   Widget _buildStatProgress(BrainProProvider provider) {
     final pct = (provider.goalProgress * 100).toInt();
     final color =
