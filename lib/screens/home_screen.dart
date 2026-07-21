@@ -124,15 +124,65 @@ class HomeScreen extends StatelessWidget {
 
                 const SizedBox(height: 14),
 
-                // Meta diária (clicável)
-                GestureDetector(
-                  onTap: () => _showGoalDialog(context, provider),
-                  child: Text(
-                    "Meta diária: ${provider.dailyGoalMinutes} min ✏️",
-                    style: const TextStyle(color: Colors.white70),
+                // 🎯 Meta diária (caixinha estilo input)
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => _showGoalDialog(context, provider),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2A2A2E),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.white24, width: 1),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.flag_outlined,
+                            size: 18,
+                            color: Colors.white54,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  "Meta diária",
+                                  style: TextStyle(
+                                    color: Colors.white54,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                                Text(
+                                  "${provider.dailyGoalMinutes} minutos",
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.edit,
+                            size: 16,
+                            color: Colors.deepPurpleAccent,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
+
+                const SizedBox(height: 12),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: LinearProgressIndicator(
@@ -341,6 +391,11 @@ class HomeScreen extends StatelessWidget {
             content: TextField(
               controller: controller,
               keyboardType: TextInputType.number,
+              autofocus: true,
+              decoration: const InputDecoration(
+                suffixText: "min",
+                suffixStyle: TextStyle(color: Colors.white54),
+              ),
             ),
             actions: [
               TextButton(

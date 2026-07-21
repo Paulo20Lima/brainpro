@@ -78,7 +78,7 @@ class ReportService {
                   borderRadius: pw.BorderRadius.circular(12),
                 ),
                 child: pw.Text(
-                  'Sequência atual: ${provider.streak} dias — $streakLevel',
+                  'Sequência atual: ${provider.streak} dias $streakLevel',
                   style: pw.TextStyle(
                     font: bold,
                     fontSize: 13,
