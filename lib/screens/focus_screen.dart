@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import '../models/task_model.dart';
 import '../models/focus_session_model.dart';
 import '../providers/brain_pro_provider.dart';
@@ -34,6 +35,7 @@ class _FocusScreenState extends State<FocusScreen> {
     _start = DateTime.now();
 
     _enableDnd(); // 🔥 ativa foco automaticamente
+    WakelockPlus.enable(); // 🔓 mantém a tela ligada durante o foco
     _startTimer();
   }
 
@@ -57,9 +59,11 @@ class _FocusScreenState extends State<FocusScreen> {
     if (_isPaused) {
       _timer?.cancel();
       await _disableDnd(); // 🔔 pausa libera notificações
+      await WakelockPlus.disable(); // libera a tela ao pausar
     } else {
       _startTimer();
       await _enableDnd(); // 🔕 volta foco
+      await WakelockPlus.enable(); // volta a manter ligada
     }
   }
 
@@ -78,6 +82,7 @@ class _FocusScreenState extends State<FocusScreen> {
   Future<void> _finishSession() async {
     _timer?.cancel();
     await _disableDnd(); // sempre desativa
+    await WakelockPlus.disable(); // libera a tela ao finalizar
 
     final provider = Provider.of<BrainProProvider>(context, listen: false);
 
@@ -110,6 +115,7 @@ class _FocusScreenState extends State<FocusScreen> {
   void dispose() {
     _timer?.cancel();
     _disableDnd(); // failsafe
+    WakelockPlus.disable(); // failsafe
     super.dispose();
   }
 

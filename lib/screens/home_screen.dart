@@ -179,11 +179,19 @@ class HomeScreen extends StatelessWidget {
                 final task = provider.getAutoTask();
                 if (task != null) {
                   _showTimePicker(context, task);
+                } else if (provider.pendingTasks.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Nenhuma tarefa criada, crie uma no + para usar o pomodoro',
+                      ),
+                    ),
+                  );
                 } else {
                   _showTaskSelection(context, provider);
                 }
               },
-              child: const Text("INICIAR AGORA"),
+              child: const Text("INICIAR TAREFA"),
             ),
           ),
 
