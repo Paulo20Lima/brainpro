@@ -315,7 +315,7 @@ O repositório contém as pastas de runner para todas as plataformas abaixo:
 | Linux | `linux/` | Estrutura gerada pelo Flutter |
 | Windows | `windows/` | Estrutura gerada pelo Flutter |
 
-> ℹ️ O repositório não documenta quais plataformas foram testadas. Considere o **Android** como alvo validado e trate as demais como experimentais.
+> ℹ️ Considere o **Android** como alvo validado e trate as demais como experimentais.
 
 ---
 
