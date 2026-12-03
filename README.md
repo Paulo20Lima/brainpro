@@ -19,7 +19,6 @@
 - [Plataformas suportadas](#-plataformas-suportadas)
 - [Como executar](#-como-executar)
 - [Permissões (Android)](#-permissões-android)
-- [Limitações conhecidas](#-limitações-conhecidas)
 
 
 ---
@@ -384,23 +383,6 @@ Declaradas em `android/app/src/main/AndroidManifest.xml`:
 O serviço em primeiro plano é declarado com o tipo `dataSync`.
 
 ---
-
-## ⚠️ Limitações conhecidas
-
-Esta seção registra o que foi identificado na leitura do código e ainda não está correto ou completo:
-
-1. **O modo foco não ativa o "Não Perturbe" do sistema.** O `DndService` apenas inicia um serviço em primeiro plano com a notificação *"Modo foco ativo"*, mantém a tela ligada e não bloqueia notificações de outros apps. O nome `DndService` sugere um comportamento que não existe.
-2. **O tempo de foco inclui as pausas.** A duração de uma sessão é calculada entre o início e o fim do relógio, sem descontar o tempo em pausa.
-3. **"Recomeçar hoje" não é persistente para sessões.** As sessões de hoje são removidas apenas da memória; no banco elas permanecem. Ao reabrir o app, elas voltam a contar no progresso do dia. Já as conclusões de tarefas são desfeitas e salvas normalmente.
-4. **Relatório PDF com valores fixos.** A "evolução mensal: +42%" vem da função `_fakeMonthlyEvolution()`, que retorna sempre o mesmo número. A seção *Evolução* do PDF exibe apenas o texto *"Evolução crescente"*, sem gráfico.
-5. **Pausas não são cronometradas.** As pausas curtas e longas aparecem apenas como mensagens após a sessão; não há temporizador de pausa.
-6. **Teste automatizado quebrado.** `test/widget_test.dart` é o template padrão do Flutter (contador), que referencia `MyApp`, inexistente no projeto. Portanto, `flutter test` falhará.
-7. **Edição de tarefa com data já vencida.** O seletor de data usa `firstDate` igual a hoje; ao editar uma tarefa com vencimento passado, o `initialDate` fica anterior ao mínimo permitido, o que pode gerar erro ao abrir o seletor.
-8. **A Matriz de Prioridades mostra também as tarefas concluídas.** Não há filtro por status nos quadrantes.
-9. **Sem sincronização nem backup.** Os dados ficam apenas no aparelho. Não há exportação de dados brutos (apenas o PDF).
-10. **Interface somente em português (pt-BR).** Textos e formatos de data estão fixados nesse idioma.
-11. **Identificadores de pacote padrão.** O pacote Android ainda é `com.example.brainpro`, e o nome de exibição do iOS está como `Brainpro`. Ajuste antes de publicar nas lojas.
-12. **Descrição do `manifest.json` web** ainda é o texto padrão do Flutter (*"A new Flutter project."*).
 
 ---
 
