@@ -20,9 +20,7 @@
 - [Como executar](#-como-executar)
 - [Permissões (Android)](#-permissões-android)
 - [Limitações conhecidas](#-limitações-conhecidas)
-- [Roadmap sugerido](#-roadmap-sugerido)
-- [Contribuindo](#-contribuindo)
-- [Autor e licença](#-autor-e-licença)
+
 
 ---
 
